@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ウィンカー調査</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Yu Gothic', sans-serif;
+            background: #f5f5f5;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: #2563EB;
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 16px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .stat-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            color: #6b7280;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .counter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+            background: #e5e7eb;
+        }
+
+        .counter-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-button {
+            height: 120px;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.1s;
+            border: 2px solid #e5e7eb;
+        }
+
+        .main-button:active {
+            transform: scale(0.95);
+        }
+
+        .main-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .main-button.straight {
+            background: #6B7280;
+        }
+
+        .main-button.straight:active:not(:disabled) {
+            background: #4B5563;
+        }
+
+        .main-button.winker-yes {
+            background: #10B981;
+        }
+
+        .main-button.winker-yes:active:not(:disabled) {
+            background: #059669;
+        }
+
+        .main-button.winker-late {
+            background: #F59E0B;
+        }
+
+        .main-button.winker-late:active:not(:disabled) {
+            background: #D97706;
+        }
+
+        .main-button.winker-no {
+            background: #EF4444;
+        }
+
+        .main-button.winker-no:active:not(:disabled) {
+            background: #DC2626;
+        }
+
+        .count-display {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .minus-button {
+            height: 40px;
+            border: none;
+            background: #374151;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+            border: 2px solid #e5e7eb;
+        }
+
+        .minus-button:active:not(:disabled) {
+            background: #1f2937;
+            transform: scale(0.95);
+        }
+
+        .minus-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .controls {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-button {
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .control-button:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .control-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-start {
+            background: #10B981;
+            color: white;
+        }
+
+        .btn-start:active:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-end {
+            background: #EF4444;
+            color: white;
+        }
+
+        .btn-end:active:not(:disabled) {
+            background: #DC2626;
+        }
+
+        .btn-export {
+            background: #2563EB;
+            color: white;
+        }
+
+        .btn-export:active:not(:disabled) {
+            background: #1D4ED8;
+        }
+
+        .history {
+            padding: 16px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .history-time {
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .history-stats {
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            margin: 0 auto;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #1f2937;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .modal-info {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #4b5563;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-button {
+            flex: 1;
+            height: 44px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-button.primary {
+            background: #2563EB;
+            color: white;
+        }
+
+        .modal-button.secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>ウィンカー調査</header>
+
+        <div class="stats">
+            <div class="stat-row">
+                <span class="stat-label">総台数:</span>
+                <span class="stat-value" id="totalCount">0台</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">右左折率:</span>
+                <span class="stat-value" id="turnRate">--%</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">ウィンカー非使用率:</span>
+                <span class="stat-value" id="noWinkerRate">--%</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">ウィンカー遅れ率:</span>
+                <span class="stat-value" id="lateRate">--%</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">経過時間:</span>
+                <span class="stat-value" id="elapsedTime">00:00</span>
+            </div>
+        </div>
+
+        <div class="counter-grid">
+            <div class="counter-item">
+                <button class="main-button straight" id="btnStraight" disabled>
+                    <span><br>直進</span>
+                    <span class="count-display" id="countStraight">0</span>
+                </button>
+                <button class="minus-button" id="btnMinusStraight" disabled>-1</button>
+            </div>
+            <div class="counter-item">
+                <button class="main-button winker-yes" id="btnWinkerYes" disabled>
+                    <span>ウィンカー<br>出した</span>
+                    <span class="count-display" id="countYes">0</span>
+                </button>
+                <button class="minus-button" id="btnMinusYes" disabled>-1</button>
+            </div>
+            <div class="counter-item">
+                <button class="main-button winker-late" id="btnWinkerLate" disabled>
+                    <span>ウィンカー<br>遅れた</span>
+                    <span class="count-display" id="countLate">0</span>
+                </button>
+                <button class="minus-button" id="btnMinusLate" disabled>-1</button>
+            </div>
+            <div class="counter-item">
+                <button class="main-button winker-no" id="btnWinkerNo" disabled>
+                    <span>ウィンカー<br>出さなかった</span>
+                    <span class="count-display" id="countNo">0</span>
+                </button>
+                <button class="minus-button" id="btnMinusNo" disabled>-1</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-button btn-start" id="btnStart">セッション開始</button>
+            <button class="control-button btn-end" id="btnEnd" disabled>セッション終了</button>
+            <button class="control-button btn-export" id="btnExport">CSVエクスポート</button>
+        </div>
+
+        <div class="history">
+            <div class="history-title" id="historyTitle">セッション履歴 (0件)</div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- Start Session Modal -->
+    <div class="modal" id="modalStart">
+        <div class="modal-content">
+            <div class="modal-title">セッション開始</div>
+            <div class="modal-body">
+                <label for="inputMemo">メモ（任意）:</label>
+                <input type="text" class="modal-input" id="inputMemo" placeholder="例: 〇〇交差点 晴れ">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-button secondary" id="btnCancelStart">キャンセル</button>
+                <button class="modal-button primary" id="btnConfirmStart">開始</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- End Session Modal -->
+    <div class="modal" id="modalEnd">
+        <div class="modal-content">
+            <div class="modal-title">セッション終了</div>
+            <div class="modal-body">
+                <div class="modal-info" id="endModalInfo"></div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-button secondary" id="btnCancelEnd">キャンセル</button>
+                <button class="modal-button primary" id="btnConfirmEnd">終了する</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Wake Lock API for preventing screen sleep
+        let wakeLock = null;
+
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => {
+                        console.log('Wake Lock released');
+                    });
+                    console.log('Wake Lock active');
+                }
+            } catch (err) {
+                console.error('Wake Lock error:', err);
+            }
+        }
+
+        // State management
+        const state = {
+            currentSession: null,
+            sessions: [],
+            timerInterval: null
+        };
+
+        // Load data from LocalStorage
+        function loadData() {
+            const saved = localStorage.getItem('winkerCounterData');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    state.sessions = data.sessions || [];
+                } catch (e) {
+                    console.error('Failed to load data:', e);
+                }
+            }
+            updateHistoryDisplay();
+        }
+
+        // Save data to LocalStorage
+        function saveData() {
+            localStorage.setItem('winkerCounterData', JSON.stringify({
+                sessions: state.sessions
+            }));
+        }
+
+        // Format time as MM:SS
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Format datetime
+        function formatDateTime(date) {
+            const d = new Date(date);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        }
+
+        // Update statistics display
+        function updateStats() {
+            if (!state.currentSession) {
+                document.getElementById('totalCount').textContent = '0台';
+                document.getElementById('turnRate').textContent = '--%';
+                document.getElementById('noWinkerRate').textContent = '--%';
+                document.getElementById('lateRate').textContent = '--%';
+                document.getElementById('elapsedTime').textContent = '00:00';
+                return;
+            }
+
+            const { straight, winkerYes, winkerLate, winkerNo } = state.currentSession.summary;
+            const total = straight + winkerYes + winkerLate + winkerNo;
+            const turnTotal = winkerYes + winkerLate + winkerNo; // 右左折台数
+            const winkerUsedTotal = winkerYes + winkerLate; // ウィンカー使用台数
+
+            // 右左折率
+            const turnRate = total > 0 ? ((turnTotal / total) * 100).toFixed(1) : 0;
+
+            // ウィンカー非使用率（右左折車両の中での割合）
+            const noWinkerRate = turnTotal > 0 ? ((winkerNo / turnTotal) * 100).toFixed(1) : 0;
+
+            // ウィンカー遅れ率（ウィンカー使用車両の中での割合）
+            const lateRate = winkerUsedTotal > 0 ? ((winkerLate / winkerUsedTotal) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalCount').textContent = `${total}台`;
+            document.getElementById('turnRate').textContent = total > 0 ? `${turnRate}% (${turnTotal}/${total}台)` : '--%';
+            document.getElementById('noWinkerRate').textContent = turnTotal > 0 ? `${noWinkerRate}% (${winkerNo}/${turnTotal}台)` : '--%';
+            document.getElementById('lateRate').textContent = winkerUsedTotal > 0 ? `${lateRate}% (${winkerLate}/${winkerUsedTotal}台)` : '--%';
+
+            const elapsed = Math.floor((Date.now() - new Date(state.currentSession.startTime)) / 1000);
+            document.getElementById('elapsedTime').textContent = formatTime(elapsed);
+        }
+
+        // Update counter displays
+        function updateCounters() {
+            if (!state.currentSession) {
+                document.getElementById('countStraight').textContent = '0';
+                document.getElementById('countYes').textContent = '0';
+                document.getElementById('countLate').textContent = '0';
+                document.getElementById('countNo').textContent = '0';
+                return;
+            }
+
+            const { straight, winkerYes, winkerLate, winkerNo } = state.currentSession.summary;
+            document.getElementById('countStraight').textContent = straight;
+            document.getElementById('countYes').textContent = winkerYes;
+            document.getElementById('countLate').textContent = winkerLate;
+            document.getElementById('countNo').textContent = winkerNo;
+        }
+
+        // Update button states
+        function updateButtonStates() {
+            const sessionActive = state.currentSession !== null;
+
+            document.getElementById('btnStart').disabled = sessionActive;
+            document.getElementById('btnEnd').disabled = !sessionActive;
+
+            document.getElementById('btnStraight').disabled = !sessionActive;
+            document.getElementById('btnWinkerYes').disabled = !sessionActive;
+            document.getElementById('btnWinkerLate').disabled = !sessionActive;
+            document.getElementById('btnWinkerNo').disabled = !sessionActive;
+
+            document.getElementById('btnMinusStraight').disabled = !sessionActive;
+            document.getElementById('btnMinusYes').disabled = !sessionActive;
+            document.getElementById('btnMinusLate').disabled = !sessionActive;
+            document.getElementById('btnMinusNo').disabled = !sessionActive;
+
+            document.getElementById('btnExport').disabled = state.sessions.length === 0;
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            const historyTitle = document.getElementById('historyTitle');
+
+            historyTitle.textContent = `セッション履歴 (${state.sessions.length}件)`;
+
+            if (state.sessions.length === 0) {
+                historyList.innerHTML = '<div style="color: #9ca3af; font-size: 14px;">履歴がありません</div>';
+                return;
+            }
+
+            historyList.innerHTML = state.sessions
+                .slice()
+                .reverse()
+                .map(session => {
+                    const { straight, winkerYes, winkerLate, winkerNo } = session.summary;
+                    const total = straight + winkerYes + winkerLate + winkerNo;
+                    const turnTotal = winkerYes + winkerLate + winkerNo;
+                    const noWinkerRate = turnTotal > 0 ? ((winkerNo / turnTotal) * 100).toFixed(1) : 0;
+
+                    const startTime = formatDateTime(session.startTime).substring(0, 16);
+                    const endTime = formatDateTime(session.endTime).substring(0, 16);
+
+                    return `
+                        <div class="history-item">
+                            <div class="history-time">${startTime} - ${endTime} ${session.memo ? '- ' + session.memo : ''}</div>
+                            <div class="history-stats">${total}台 非使用率${turnTotal > 0 ? noWinkerRate + '%' : '--'}</div>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        // Add count
+        function addCount(type) {
+            if (!state.currentSession) return;
+
+            state.currentSession.summary[type]++;
+            state.currentSession.events.push({
+                time: new Date().toISOString(),
+                type: type
+            });
+
+            updateCounters();
+            updateStats();
+            saveData();
+        }
+
+        // Subtract count
+        function subtractCount(type) {
+            if (!state.currentSession) return;
+            if (state.currentSession.summary[type] <= 0) return;
+
+            state.currentSession.summary[type]--;
+
+            // Remove last event of this type
+            for (let i = state.currentSession.events.length - 1; i >= 0; i--) {
+                if (state.currentSession.events[i].type === type) {
+                    state.currentSession.events.splice(i, 1);
+                    break;
+                }
+            }
+
+            updateCounters();
+            updateStats();
+            saveData();
+        }
+
+        // Start session
+        function startSession(memo) {
+            state.currentSession = {
+                id: Date.now().toString(),
+                startTime: new Date().toISOString(),
+                endTime: null,
+                memo: memo || '',
+                events: [],
+                summary: {
+                    straight: 0,
+                    winkerYes: 0,
+                    winkerLate: 0,
+                    winkerNo: 0
+                }
+            };
+
+            // Start timer
+            state.timerInterval = setInterval(() => {
+                updateStats();
+            }, 1000);
+
+            updateButtonStates();
+            updateCounters();
+            updateStats();
+            requestWakeLock();
+        }
+
+        // End session
+        function endSession() {
+            if (!state.currentSession) return;
+
+            state.currentSession.endTime = new Date().toISOString();
+            state.sessions.push(state.currentSession);
+            state.currentSession = null;
+
+            // Stop timer
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+
+            saveData();
+            updateButtonStates();
+            updateCounters();
+            updateStats();
+            updateHistoryDisplay();
+
+            // Release wake lock
+            if (wakeLock) {
+                wakeLock.release();
+                wakeLock = null;
+            }
+        }
+
+        // Export to CSV
+        function exportToCSV() {
+            if (state.sessions.length === 0) return;
+
+            let csv = '\uFEFF'; // UTF-8 BOM
+            csv += 'セッションID,開始時刻,終了時刻,総台数,直進,ウィンカー出した,ウィンカー遅れた,ウィンカー出さなかった,右左折率,非使用率,遅れ率,メモ\n';
+
+            state.sessions.forEach(session => {
+                const { straight, winkerYes, winkerLate, winkerNo } = session.summary;
+                const total = straight + winkerYes + winkerLate + winkerNo;
+                const turnTotal = winkerYes + winkerLate + winkerNo;
+                const winkerUsedTotal = winkerYes + winkerLate;
+
+                const turnRate = total > 0 ? ((turnTotal / total) * 100).toFixed(1) + '%' : '--';
+                const noWinkerRate = turnTotal > 0 ? ((winkerNo / turnTotal) * 100).toFixed(1) + '%' : '--';
+                const lateRate = winkerUsedTotal > 0 ? ((winkerLate / winkerUsedTotal) * 100).toFixed(1) + '%' : '--';
+
+                csv += `${session.id},${formatDateTime(session.startTime)},${formatDateTime(session.endTime)},${total},${straight},${winkerYes},${winkerLate},${winkerNo},${turnRate},${noWinkerRate},${lateRate},${session.memo}\n`;
+            });
+
+            // Add detailed logs
+            state.sessions.forEach(session => {
+                csv += `\n詳細ログ（セッション: ${session.id}）\n`;
+                csv += '時刻,種類\n';
+                session.events.forEach(event => {
+                    const typeLabel = event.type === 'straight' ? '直進' :
+                                     event.type === 'winkerYes' ? 'ウィンカー出した' :
+                                     event.type === 'winkerLate' ? 'ウィンカー遅れた' : 'ウィンカー出さなかった';
+                    csv += `${formatDateTime(event.time)},${typeLabel}\n`;
+                });
+            });
+
+            // Download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const now = new Date();
+            const filename = `winker_survey_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}.csv`;
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Event listeners
+        document.getElementById('btnStraight').addEventListener('click', () => addCount('straight'));
+        document.getElementById('btnWinkerYes').addEventListener('click', () => addCount('winkerYes'));
+        document.getElementById('btnWinkerLate').addEventListener('click', () => addCount('winkerLate'));
+        document.getElementById('btnWinkerNo').addEventListener('click', () => addCount('winkerNo'));
+
+        document.getElementById('btnMinusStraight').addEventListener('click', () => subtractCount('straight'));
+        document.getElementById('btnMinusYes').addEventListener('click', () => subtractCount('winkerYes'));
+        document.getElementById('btnMinusLate').addEventListener('click', () => subtractCount('winkerLate'));
+        document.getElementById('btnMinusNo').addEventListener('click', () => subtractCount('winkerNo'));
+
+        document.getElementById('btnStart').addEventListener('click', () => {
+            document.getElementById('modalStart').classList.add('show');
+            document.getElementById('inputMemo').value = '';
+            document.getElementById('inputMemo').focus();
+        });
+
+        document.getElementById('btnCancelStart').addEventListener('click', () => {
+            document.getElementById('modalStart').classList.remove('show');
+        });
+
+        document.getElementById('btnConfirmStart').addEventListener('click', () => {
+            const memo = document.getElementById('inputMemo').value.trim();
+            document.getElementById('modalStart').classList.remove('show');
+            startSession(memo);
+        });
+
+        document.getElementById('btnEnd').addEventListener('click', () => {
+            if (!state.currentSession) return;
+
+            const { straight, winkerYes, winkerLate, winkerNo } = state.currentSession.summary;
+            const total = straight + winkerYes + winkerLate + winkerNo;
+            const turnTotal = winkerYes + winkerLate + winkerNo;
+            const noWinkerRate = turnTotal > 0 ? ((winkerNo / turnTotal) * 100).toFixed(1) : 0;
+            const elapsed = Math.floor((Date.now() - new Date(state.currentSession.startTime)) / 1000);
+
+            document.getElementById('endModalInfo').innerHTML = `
+                現在の記録:<br>
+                ・総台数: ${total}台<br>
+                ・非使用率: ${turnTotal > 0 ? noWinkerRate + '%' : '--'}<br>
+                ・経過時間: ${formatTime(elapsed)}<br>
+                <br>
+                セッションを終了しますか？
+            `;
+
+            document.getElementById('modalEnd').classList.add('show');
+        });
+
+        document.getElementById('btnCancelEnd').addEventListener('click', () => {
+            document.getElementById('modalEnd').classList.remove('show');
+        });
+
+        document.getElementById('btnConfirmEnd').addEventListener('click', () => {
+            document.getElementById('modalEnd').classList.remove('show');
+            endSession();
+        });
+
+        document.getElementById('btnExport').addEventListener('click', exportToCSV);
+
+        // Initialize
+        loadData();
+        updateButtonStates();
+        updateCounters();
+        updateStats();
+    </script>
+</body>
+</html>
